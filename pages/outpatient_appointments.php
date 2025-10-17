@@ -77,16 +77,23 @@ $outpatientContent = '
 <!-- Modal -->
 <div id="appointmentModal" class="fixed inset-0 hidden bg-gray-900 bg-opacity-50 flex justify-center items-center z-50">
   <div class="bg-white rounded-lg w-96 p-6 shadow-lg">
-    <h3 class="text-lg font-semibold mb-4">Add New Appointment</h3>
-    <form>
+    <h3 id="modalTitle" class="text-lg font-semibold mb-4">Add New Appointment</h3>
+    <form id="appointmentForm">
       <label class="block mb-2 text-gray-700">Patient Name</label>
-      <input type="text" class="w-full border rounded px-3 py-2 mb-4" placeholder="Enter patient name">
+      <input id="patient_name" type="text" class="w-full border rounded px-3 py-2 mb-4" placeholder="Enter patient name" required>
 
       <label class="block mb-2 text-gray-700">Doctor</label>
-      <input type="text" class="w-full border rounded px-3 py-2 mb-4" placeholder="Enter doctor name">
+      <input id="doctor_name" type="text" class="w-full border rounded px-3 py-2 mb-4" placeholder="Enter doctor name" required>
 
       <label class="block mb-2 text-gray-700">Date & Time</label>
-      <input type="datetime-local" class="w-full border rounded px-3 py-2 mb-4">
+      <input id="appointment_datetime" type="datetime-local" class="w-full border rounded px-3 py-2 mb-4" required>
+
+      <label class="block mb-2 text-gray-700">Status</label>
+      <select id="status" class="w-full border rounded px-3 py-2 mb-4">
+        <option value="Pending">Pending</option>
+        <option value="Confirmed">Confirmed</option>
+        <option value="Cancelled">Cancelled</option>
+      </select>
 
       <div class="flex justify-end">
         <button type="button" onclick="closeModal()" class="bg-gray-500 text-white px-4 py-2 rounded mr-2">Cancel</button>
@@ -96,15 +103,98 @@ $outpatientContent = '
   </div>
 </div>
 
-<script>
-function openModal() {
-  document.getElementById("appointmentModal").classList.remove("hidden");
-}
-function closeModal() {
-  document.getElementById("appointmentModal").classList.add("hidden");
-}
-</script>
+
+
 ';
 
 adminLayout($outpatientContent);
 ?>
+<script>
+const API_URL = "https://core2.hospitalmngt2.com/api/outpatient_appointments.php";
+
+async function loadAppointments() {
+  const res = await fetch(API_URL);
+  const data = await res.json();
+  const tbody = document.querySelector("tbody");
+  tbody.innerHTML = "";
+
+  if (data.length === 0) {
+    tbody.innerHTML = "<tr><td colspan='5' class='text-center py-4 text-gray-500'>No appointments found.</td></tr>";
+    return;
+  }
+
+  data.forEach(a => {
+    tbody.innerHTML += `
+      <tr class="hover:bg-gray-50">
+        <td class="py-3 px-4 border-b">${a.patient_name}</td>
+        <td class="py-3 px-4 border-b">${a.doctor_name}</td>
+        <td class="py-3 px-4 border-b">${a.appointment_datetime}</td>
+        <td class="py-3 px-4 border-b">
+          <span class="px-2 py-1 rounded ${
+            a.status === 'Confirmed' ? 'bg-green-100 text-green-700' :
+            a.status === 'Cancelled' ? 'bg-red-100 text-red-700' :
+            'bg-yellow-100 text-yellow-700'
+          }">${a.status}</span>
+        </td>
+        <td class="py-3 px-4 border-b">
+          <button onclick="editAppointment(${a.id}, '${a.patient_name}', '${a.doctor_name}', '${a.appointment_datetime}', '${a.status}')" class="text-blue-600 hover:underline mr-2"><i class="bx bx-edit"></i> Edit</button>
+          <button onclick="deleteAppointment(${a.id})" class="text-red-600 hover:underline"><i class="bx bx-trash"></i> Cancel</button>
+        </td>
+      </tr>`;
+  });
+}
+
+document.addEventListener("DOMContentLoaded", loadAppointments);
+
+let editId = null;
+
+function openModal() {
+  document.getElementById("appointmentModal").classList.remove("hidden");
+  document.getElementById("modalTitle").textContent = editId ? "Edit Appointment" : "Add New Appointment";
+}
+
+function closeModal() {
+  document.getElementById("appointmentModal").classList.add("hidden");
+  document.getElementById("appointmentForm").reset();
+  editId = null;
+}
+
+function editAppointment(id, patient_name, doctor_name, appointment_datetime, status) {
+  openModal();
+  editId = id;
+  document.getElementById("patient_name").value = patient_name;
+  document.getElementById("doctor_name").value = doctor_name;
+  document.getElementById("appointment_datetime").value = appointment_datetime.replace(' ', 'T');
+  document.getElementById("status").value = status;
+}
+
+document.getElementById("appointmentForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const data = {
+    patient_name: document.getElementById("patient_name").value,
+    doctor_name: document.getElementById("doctor_name").value,
+    appointment_datetime: document.getElementById("appointment_datetime").value,
+    status: document.getElementById("status").value
+  };
+
+  const method = editId ? "PUT" : "POST";
+  if (editId) data.id = editId;
+
+  await fetch(API_URL, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data)
+  });
+
+  closeModal();
+  loadAppointments();
+});
+
+async function deleteAppointment(id) {
+  if (!confirm("Are you sure you want to cancel this appointment?")) return;
+
+  await fetch(`${API_URL}?id=${id}`, { method: "DELETE" });
+  loadAppointments();
+}
+</script>

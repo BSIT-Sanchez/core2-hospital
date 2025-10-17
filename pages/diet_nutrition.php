@@ -4,26 +4,24 @@ include '../layout/adminLayout.php';
 $dietContent = '
 <div class="p-6">
 
-<!-- Breadcrumb Navigation with Add Button -->
-<div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-3 flex-wrap">
-  <!-- Breadcrumb -->
-  <nav class="flex flex-wrap items-center text-gray-500 text-sm gap-1">
-    <i class="bx bx-food-menu text-slate-600 text-lg"></i>
-    <a href="../admin/dashboard.php" class="hover:text-slate-600">Dashboard</a>
-    <span>/</span>
-    <span class="text-slate-700 font-medium">Diet & Nutrition Management</span>
-  </nav>
+  <!-- Breadcrumb Navigation with Add Button -->
+  <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-3 flex-wrap">
+    <!-- Breadcrumb -->
+    <nav class="flex flex-wrap items-center text-gray-500 text-sm gap-1">
+      <i class="bx bx-food-menu text-slate-600 text-lg"></i>
+      <a href="../admin/dashboard.php" class="hover:text-slate-600">Dashboard</a>
+      <span>/</span>
+      <span class="text-slate-700 font-medium">Diet & Nutrition Management</span>
+    </nav>
 
-  <!-- Add Button -->
-  <div class="flex justify-start sm:justify-end">
-    <button onclick="openModal()" 
-      class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg shadow flex items-center gap-2 whitespace-nowrap">
-      <i class="bx bx-plus"></i> Add New Diet Plan
-    </button>
+    <!-- Add Button -->
+    <div class="flex justify-start sm:justify-end">
+      <button onclick="openModal()" 
+        class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg shadow flex items-center gap-2 whitespace-nowrap">
+        <i class="bx bx-plus"></i> Add New Diet Plan
+      </button>
+    </div>
   </div>
-</div>
-
-
 
   <!-- Page Header -->
   <div class="flex items-center gap-3 mb-6">
@@ -33,46 +31,8 @@ $dietContent = '
 
   <!-- Diet Plan Section -->
   <div class="bg-white shadow rounded-lg overflow-hidden">
-
-    <!-- Card Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 m-10">
-
-      <!-- Card 1 -->
-      <div class="bg-white border rounded-xl shadow hover:shadow-lg transition overflow-hidden">
-        <img src="../images/food1.jpg" alt="Low Carb" class="w-full h-32 object-cover">
-        <div class="p-4">
-          <h3 class="text-lg font-semibold text-gray-800">John Doe</h3>
-          <p class="text-gray-600 text-sm mb-2">Low-Carb Meal Plan</p>
-          <p class="text-sm text-gray-500">Calories: 1800 kcal/day</p>
-          <p class="text-sm text-gray-500 mb-3">Start: 2025-08-20</p>
-          <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs">Active</span>
-        </div>
-      </div>
-
-      <!-- Card 2 -->
-      <div class="bg-white border rounded-xl shadow hover:shadow-lg transition overflow-hidden">
-        <img src="../images/food2.jpg" alt="High Protein" class="w-full h-32 object-cover">
-        <div class="p-4">
-          <h3 class="text-lg font-semibold text-gray-800">Jane Smith</h3>
-          <p class="text-gray-600 text-sm mb-2">High-Protein Diet</p>
-          <p class="text-sm text-gray-500">Calories: 2000 kcal/day</p>
-          <p class="text-sm text-gray-500 mb-3">Start: 2025-08-15</p>
-          <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-xs">Pending</span>
-        </div>
-      </div>
-
-      <!-- Card 3 -->
-      <div class="bg-white border rounded-xl shadow hover:shadow-lg transition overflow-hidden">
-        <img src="../images/food3.jpg" alt="Vegan Diet" class="w-full h-32 object-cover">
-        <div class="p-4">
-          <h3 class="text-lg font-semibold text-gray-800">Mark Taylor</h3>
-          <p class="text-gray-600 text-sm mb-2">Vegan Diet Plan</p>
-          <p class="text-sm text-gray-500">Calories: 1500 kcal/day</p>
-          <p class="text-sm text-gray-500 mb-3">Start: 2025-08-18</p>
-          <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-xs">Completed</span>
-        </div>
-      </div>
-
+    <div id="dietContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 m-10">
+      <!-- Dynamic cards load here -->
     </div>
   </div>
 </div>
@@ -84,9 +44,9 @@ $dietContent = '
       <i class="bx bx-x text-2xl"></i>
     </button>
     
-    <h2 class="text-xl font-semibold mb-4">Edit Diet Plan</h2>
+    <h2 class="text-xl font-semibold mb-4">Add Diet Plan</h2>
     
-    <form id="dietForm" class="space-y-4">
+    <form id="dietForm" class="space-y-4" enctype="multipart/form-data">
       <!-- Patient Name -->
       <div>
         <label class="block text-sm font-medium text-gray-700">Patient Name</label>
@@ -152,19 +112,93 @@ adminLayout($dietContent);
 ?>
 
 <script>
-function openModal(patient = "", plan = "", calories = "") {
-    document.getElementById("dietModal").classList.remove("hidden");
-    document.getElementById("modalPatient").value = patient;
-    document.getElementById("modalPlan").value = plan;
-    document.getElementById("modalCalories").value = calories;
+const apiUrl = "https://core2.hospitalmngt2.com/api/diet_plans.php"; // ✅ Update to your actual path
+
+// Load all diet plans
+async function loadDiets() {
+  try {
+    const res = await fetch(apiUrl);
+    const diets = await res.json();
+
+    const container = document.getElementById("dietContainer");
+    container.innerHTML = "";
+
+    if (Array.isArray(diets) && diets.length > 0) {
+      diets.forEach(diet => {
+       const baseUrl = "https://core2.hospitalmngt2.com/";
+const image = diet.image ? baseUrl + diet.image : "../images/default_food.jpg";
+
+
+        container.innerHTML += `
+          <div class="bg-white border rounded-xl shadow hover:shadow-lg transition overflow-hidden">
+            <img src="${image}" alt="${diet.plan}" class="w-full h-32 object-cover">
+            <div class="p-4">
+              <h3 class="text-lg font-semibold text-gray-800">${diet.patient_name}</h3>
+              <p class="text-gray-600 text-sm mb-2">${diet.plan_name}</p>
+              <p class="text-sm text-gray-500">Calories: ${diet.calories} kcal/day</p>
+              <p class="text-sm text-gray-500 mb-3">Start: ${diet.start_date}</p>
+              <span class="bg-${getStatusColor(diet.status)}-100 text-${getStatusColor(diet.status)}-800 px-3 py-1 rounded-full text-xs">${diet.status}</span>
+            </div>
+          </div>
+        `;
+      });
+    } else {
+      container.innerHTML = "<p class='text-center text-gray-500 col-span-3'>No diet plans found.</p>";
+    }
+  } catch (err) {
+    console.error("Error loading diets:", err);
+  }
+}
+
+// Helper for status color
+function getStatusColor(status) {
+  switch (status) {
+    case "Active": return "green";
+    case "Pending": return "yellow";
+    case "Completed": return "blue";
+    default: return "gray";
+  }
+}
+
+// Submit new diet plan
+document.getElementById("dietForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const formData = new FormData(e.target);
+
+  try {
+    const res = await fetch(apiUrl, {
+      method: "POST",
+      body: formData,
+    });
+
+    const data = await res.json();
+    alert(data.message || "Saved successfully!");
+    closeModal();
+    loadDiets();
+  } catch (err) {
+    console.error("Error saving diet:", err);
+    alert("Failed to save diet plan");
+  }
+});
+
+// Modal control
+function openModal() {
+  document.getElementById("dietModal").classList.remove("hidden");
 }
 function closeModal() {
-    document.getElementById("dietModal").classList.add("hidden");
+  document.getElementById("dietModal").classList.add("hidden");
+  document.getElementById("dietForm").reset();
+  document.getElementById("imagePreview").classList.add("hidden");
 }
-    
+
+// Image preview
 function previewImage(event) {
   const imagePreview = document.getElementById('imagePreview');
   imagePreview.src = URL.createObjectURL(event.target.files[0]);
   imagePreview.classList.remove('hidden');
 }
+
+// Load diets on page load
+document.addEventListener("DOMContentLoaded", loadDiets);
 </script>

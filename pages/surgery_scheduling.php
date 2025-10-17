@@ -1,7 +1,6 @@
 <?php
 include '../layout/adminLayout.php';
 
-// Page Content
 $surgeryContent = '
 <div class="p-6">
 <!-- Breadcrumb Navigation -->
@@ -28,47 +27,16 @@ $surgeryContent = '
   </div>
 </div>
 
+<!-- Scheduling Content Section -->
+<div class="bg-white shadow rounded-lg p-6">
+  <h2 class="text-xl font-semibold mb-4 text-slate-700">Schedule Overview</h2>
+  <p class="text-gray-600 mb-6">Here you can manage surgeries, assign operating rooms, and schedule medical teams.</p>
 
-  <!-- Scheduling Content Section -->
-  <div class="bg-white shadow rounded-lg p-6">
-    <h2 class="text-xl font-semibold mb-4 text-slate-700">Schedule Overview</h2>
-    <p class="text-gray-600 mb-6">Here you can manage surgeries, assign operating rooms, and schedule medical teams.</p>
-
-    <!-- Surgery Schedule Cards -->
-    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-
-      <!-- Card 1 -->
-      <div class="bg-gray-50 p-4 rounded-lg shadow border border-gray-100">
-        <h3 class="text-lg font-semibold text-gray-800 mb-2">John Doe</h3>
-        <p class="text-gray-600 text-sm mb-1"><strong>Surgery:</strong> Appendectomy</p>
-        <p class="text-gray-600 text-sm mb-1"><strong>OR:</strong> OR-1</p>
-        <p class="text-gray-600 text-sm mb-1"><strong>Date & Time:</strong> 2025-08-30 09:00 AM</p>
-        <p class="text-gray-600 text-sm mb-3"><strong>Surgeon:</strong> Dr. Smith</p>
-        <span class="bg-green-100 text-green-800 text-xs font-medium px-2 py-1 rounded">Scheduled</span>
-      </div>
-
-      <!-- Card 2 -->
-      <div class="bg-gray-50 p-4 rounded-lg shadow border border-gray-100">
-        <h3 class="text-lg font-semibold text-gray-800 mb-2">Jane Smith</h3>
-        <p class="text-gray-600 text-sm mb-1"><strong>Surgery:</strong> Knee Replacement</p>
-        <p class="text-gray-600 text-sm mb-1"><strong>OR:</strong> OR-2</p>
-        <p class="text-gray-600 text-sm mb-1"><strong>Date & Time:</strong> 2025-09-02 11:30 AM</p>
-        <p class="text-gray-600 text-sm mb-3"><strong>Surgeon:</strong> Dr. Johnson</p>
-        <span class="bg-yellow-100 text-yellow-800 text-xs font-medium px-2 py-1 rounded">Pending</span>
-      </div>
-
-      <!-- Card 3 -->
-      <div class="bg-gray-50 p-4 rounded-lg shadow border border-gray-100">
-        <h3 class="text-lg font-semibold text-gray-800 mb-2">Michael Brown</h3>
-        <p class="text-gray-600 text-sm mb-1"><strong>Surgery:</strong> Heart Bypass</p>
-        <p class="text-gray-600 text-sm mb-1"><strong>OR:</strong> OR-3</p>
-        <p class="text-gray-600 text-sm mb-1"><strong>Date & Time:</strong> 2025-09-05 02:00 PM</p>
-        <p class="text-gray-600 text-sm mb-3"><strong>Surgeon:</strong> Dr. Lee</p>
-        <span class="bg-red-100 text-red-800 text-xs font-medium px-2 py-1 rounded">Cancelled</span>
-      </div>
-
-    </div>
+  <!-- Dynamic Surgery Schedule Cards -->
+  <div id="surgeryList" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <!-- Loaded via JavaScript -->
   </div>
+</div>
 </div>
 
 <!-- Add Surgery Schedule Modal -->
@@ -103,7 +71,9 @@ $surgeryContent = '
 </div>
 
 <script>
-// Open and close modal
+const API_URL = "https://core2.hospitalmngt2.com/api/surgeries.php";
+
+// Modal Controls
 function openSurgeryModal() {
   document.getElementById("surgeryModal").classList.remove("hidden");
 }
@@ -111,12 +81,75 @@ function closeSurgeryModal() {
   document.getElementById("surgeryModal").classList.add("hidden");
 }
 
-// Form submission example
-document.getElementById("surgeryForm").addEventListener("submit", function(e){
+// Fetch All Surgery Schedules
+async function loadSurgeries() {
+  try {
+    const res = await fetch(API_URL);
+    const surgeries = await res.json();
+    const container = document.getElementById("surgeryList");
+    container.innerHTML = "";
+
+    if (surgeries.length === 0) {
+      container.innerHTML = "<p class=\'text-gray-500\'>No surgery schedules found.</p>";
+      return;
+    }
+
+    surgeries.forEach(s => {
+      const statusColor = {
+        "Scheduled": "bg-green-100 text-green-800",
+        "Pending": "bg-yellow-100 text-yellow-800",
+        "Cancelled": "bg-red-100 text-red-800",
+        "Completed": "bg-blue-100 text-blue-800"
+      }[s.status] || "bg-gray-100 text-gray-800";
+
+      container.innerHTML += `
+        <div class="bg-gray-50 p-4 rounded-lg shadow border border-gray-100">
+          <h3 class="text-lg font-semibold text-gray-800 mb-2">${s.patient_name}</h3>
+          <p class="text-gray-600 text-sm mb-1"><strong>Surgery:</strong> ${s.surgery_type}</p>
+          <p class="text-gray-600 text-sm mb-1"><strong>OR:</strong> ${s.or_room}</p>
+          <p class="text-gray-600 text-sm mb-1"><strong>Date & Time:</strong> ${new Date(s.datetime).toLocaleString()}</p>
+          <p class="text-gray-600 text-sm mb-3"><strong>Surgeon:</strong> ${s.surgeon}</p>
+          <span class="${statusColor} text-xs font-medium px-2 py-1 rounded">${s.status}</span>
+        </div>`;
+    });
+  } catch (err) {
+    console.error("Error loading surgeries:", err);
+  }
+}
+
+// Handle Add Surgery
+document.getElementById("surgeryForm").addEventListener("submit", async function(e){
   e.preventDefault();
-  alert("Surgery schedule added successfully!");
-  closeSurgeryModal();
+
+  const formData = new FormData(this);
+  const data = Object.fromEntries(formData.entries());
+  data.status = "Scheduled"; // default
+
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+
+    const result = await res.json();
+
+    if (result.status === "success") {
+      alert("✅ Surgery schedule added successfully!");
+      closeSurgeryModal();
+      this.reset();
+      loadSurgeries();
+    } else {
+      alert("❌ Error: " + result.message);
+    }
+  } catch (err) {
+    console.error("Error submitting form:", err);
+    alert("⚠️ Failed to connect to server.");
+  }
 });
+
+// Load data on page ready
+document.addEventListener("DOMContentLoaded", loadSurgeries);
 </script>
 ';
 

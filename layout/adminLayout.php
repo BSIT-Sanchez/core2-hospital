@@ -59,8 +59,8 @@ function adminLayout($children) {
     <?php 
 $modules = [
     [
-        'title' => 'Dashboard',
-        'icon'  => 'bx bx-line-chart',
+        'title' => 'Analytics',
+        'icon'  => 'bx bx-brain',
         'link'  => 'dashboard.php',
         'subs'  => []
     ],
@@ -80,8 +80,8 @@ $modules = [
         'subs'  => [
             ['title' => 'Patient Registration', 'link' => 'patient_registration.php'],
             ['title' => 'Diet & Nutrition Management System', 'link' => 'diet_nutrition.php'],
-            ['title' => 'Patient Diet Planning', 'link' => 'diet_planning.php'],
-            ['title' => 'Inpatient & Outpatient Records', 'link' => 'patient_records.php'],
+           // ['title' => 'Patient Diet Planning', 'link' => 'diet_planning.php'],
+           // ['title' => 'Inpatient & Outpatient Records', 'link' => 'patient_records.php'],
             ['title' => 'Discharge & Follow-up', 'link' => 'discharge_followup.php'],
         ]
     ],
@@ -101,18 +101,18 @@ $modules = [
         'subs'  => [
             ['title' => 'Drug Inventory Management', 'link' => 'drug_inventory.php'],
             ['title' => 'Prescription Management', 'link' => 'prescription_management.php'],
-            ['title' => 'Medicine Dispensing', 'link' => 'medicine_dispensing.php'],
+           // ['title' => 'Medicine Dispensing', 'link' => 'medicine_dispensing.php'],
         ]
     ],
-    [
-        'title' => 'Analytics',
-        'icon'  => 'bx bx-brain',
-        'subs'  => [
-            ['title' => 'A.I. for Predictive Analytics', 'link' => 'predictive_analytics.php'],
-            ['title' => 'Clinical Performance Trends', 'link' => 'clinical_trends.php'],
-            ['title' => 'Operational Reporting', 'link' => 'operational_reporting.php'],
-        ]
-    ]
+   // [
+   //     'title' => 'Analytics',
+    //    'icon'  => 'bx bx-brain',
+    //    'subs'  => [
+         //   ['title' => 'A.I. for Predictive Analytics', 'link' => 'predictive_analytics.php'],
+         //   ['title' => 'Clinical Performance Trends', 'link' => 'clinical_trends.php'],
+           // ['title' => 'Operational Reporting', 'link' => 'operational_reporting.php'],
+       // ]
+   // ]
    
 ];
 
@@ -219,7 +219,7 @@ $modules = [
           
            <li 
               class="px-4 py-2 hover:bg-gray-100 cursor-pointer text-red-600"
-              onclick="window.location.href='http://localhost/core2-hospital/'">
+              onclick="window.location.href='https://core2.hospitalmngt2.com/'">
               Logout
             </li>
 
